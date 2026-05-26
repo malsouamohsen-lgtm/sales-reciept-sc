@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Daily Deposit Analyzer</title>
+<title>Stinky Winky — Deposit Analyzer</title>
 <style>
   @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&display=swap');
 
@@ -14,11 +14,15 @@
     --border: #2a2f3d;
     --accent-select: #4ade80;
     --accent-rec: #60a5fa;
+    --accent-camp: #c084fc;
+    --accent-elite: #fb923c;
     --accent-warn: #fb923c;
     --text: #e8ecf4;
     --muted: #6b7494;
-    --tag-select: rgba(74, 222, 128, 0.12);
-    --tag-rec: rgba(96, 165, 250, 0.12);
+    --tag-select: rgba(74,222,128,0.12);
+    --tag-rec: rgba(96,165,250,0.12);
+    --tag-camp: rgba(192,132,252,0.12);
+    --tag-elite: rgba(251,146,60,0.12);
   }
 
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -40,43 +44,112 @@
   header h1 { font-size: 1.6rem; font-weight: 800; letter-spacing: -0.03em; }
   header span { font-family: 'DM Mono', monospace; font-size: 0.75rem; color: var(--muted); }
 
-  #upload-zone {
-    margin: 3rem auto;
-    max-width: 560px;
+  .inputs-wrap {
+    max-width: 900px;
+    margin: 2.5rem auto;
+    padding: 0 2rem;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+  }
+  @media(max-width:700px){ .inputs-wrap { grid-template-columns: 1fr; } }
+
+  .input-block {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1.5rem;
+  }
+  .input-block h2 {
+    font-size: .85rem;
+    font-weight: 700;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: .25rem;
+  }
+  .input-block p { font-size: .8rem; color: var(--muted); margin-bottom: 1rem; }
+
+  textarea {
+    width: 100%;
+    height: 160px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: .75rem;
+    padding: .75rem;
+    resize: vertical;
+    line-height: 1.5;
+    outline: none;
+    transition: border-color .2s;
+  }
+  textarea:focus { border-color: var(--accent-select); }
+  textarea::placeholder { color: var(--muted); }
+
+  .drop-zone {
     border: 2px dashed var(--border);
-    border-radius: 16px;
-    padding: 3.5rem 2rem;
+    border-radius: 10px;
+    padding: 2rem 1rem;
     text-align: center;
     cursor: pointer;
     transition: border-color .2s, background .2s;
     position: relative;
   }
-  #upload-zone:hover, #upload-zone.drag-over {
-    border-color: var(--accent-select);
-    background: rgba(74,222,128,.04);
+  .drop-zone:hover, .drop-zone.over {
+    border-color: var(--accent-rec);
+    background: rgba(96,165,250,.04);
   }
-  #upload-zone input[type=file] {
+  .drop-zone input[type=file] {
     position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
   }
-  .upload-icon { font-size: 2.5rem; margin-bottom: .75rem; }
-  #upload-zone h2 { font-size: 1.1rem; font-weight: 700; margin-bottom: .35rem; }
-  #upload-zone p { font-size: .85rem; color: var(--muted); }
+  .drop-zone .dz-icon { font-size: 1.75rem; margin-bottom: .5rem; }
+  .drop-zone .dz-text { font-size: .8rem; color: var(--muted); }
+  .drop-zone .dz-file { font-size: .8rem; color: var(--accent-rec); margin-top: .4rem; font-family: 'DM Mono', monospace; }
 
+  .run-wrap { max-width: 900px; margin: 0 auto; padding: 0 2rem 2rem; }
+  .run-btn {
+    width: 100%;
+    padding: .8rem;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    font-size: .95rem;
+    font-weight: 700;
+    cursor: pointer;
+    letter-spacing: .04em;
+    transition: border-color .2s, background .2s;
+  }
+  .run-btn:hover { border-color: var(--accent-select); background: rgba(74,222,128,.06); }
 
-  #results { display: none; padding: 0 2rem 3rem; max-width: 1200px; margin: 0 auto; }
+  .error-box {
+    background: rgba(251,146,60,.1);
+    border: 1px solid rgba(251,146,60,.3);
+    color: var(--accent-warn);
+    padding: .85rem 1.25rem;
+    border-radius: 10px;
+    font-size: .85rem;
+    margin-top: 1rem;
+    text-align: center;
+  }
 
-  .deposit-header {
+  #results { display: none; padding: 0 2rem 4rem; max-width: 900px; margin: 0 auto; }
+
+  .results-header {
     display: flex; align-items: center; gap: 1rem;
-    padding: 1.25rem 0 1.5rem;
+    padding: 1.5rem 0 1.25rem;
     border-bottom: 1px solid var(--border);
     margin-bottom: 2rem;
   }
-  .deposit-header h2 { font-size: 1.25rem; font-weight: 800; }
-  .deposit-badge {
+  .results-header h2 { font-size: 1.2rem; font-weight: 800; }
+  .badge {
     font-family: 'DM Mono', monospace;
-    font-size: .7rem;
+    font-size: .68rem;
     background: var(--surface2);
-    padding: .25rem .6rem;
+    padding: .2rem .55rem;
     border-radius: 6px;
     color: var(--muted);
   }
@@ -86,84 +159,23 @@
     border: 1px solid var(--border);
     color: var(--muted);
     font-family: 'Syne', sans-serif;
-    font-size: .8rem;
-    padding: .45rem 1rem;
+    font-size: .78rem;
+    padding: .4rem .9rem;
     border-radius: 8px;
     cursor: pointer;
     transition: color .2s, border-color .2s;
   }
   .reset-btn:hover { color: var(--text); border-color: var(--accent-warn); }
 
-  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem; }
-  @media (max-width: 720px) { .grid-2 { grid-template-columns: 1fr; } }
-
-  .card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    padding: 1.5rem;
-  }
-  .card-label {
-    font-size: .7rem;
+  .section-title {
+    font-size: .68rem;
     font-weight: 700;
-    letter-spacing: .1em;
+    letter-spacing: .12em;
     text-transform: uppercase;
     color: var(--muted);
-    margin-bottom: .25rem;
+    margin-bottom: 1rem;
+    padding-left: .1rem;
   }
-  .card-title {
-    font-size: 1rem;
-    font-weight: 700;
-    margin-bottom: 1.25rem;
-    display: flex;
-    align-items: center;
-    gap: .5rem;
-  }
-  .pill {
-    font-size: .65rem;
-    font-weight: 700;
-    padding: .2rem .55rem;
-    border-radius: 99px;
-    letter-spacing: .04em;
-  }
-  .pill-select { background: var(--tag-select); color: var(--accent-select); }
-  .pill-rec    { background: var(--tag-rec);    color: var(--accent-rec); }
-
-  .metric-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    padding: .6rem 0;
-    border-bottom: 1px solid var(--border);
-  }
-  .metric-row:last-child { border-bottom: none; }
-  .metric-name {
-    font-size: .85rem;
-    color: var(--muted);
-    display: flex;
-    align-items: center;
-    gap: .5rem;
-  }
-  .metric-name .dot {
-    width: 6px; height: 6px;
-    border-radius: 50%;
-    flex-shrink: 0;
-  }
-  .dot-green { background: var(--accent-select); }
-  .dot-blue  { background: var(--accent-rec); }
-  .dot-warn  { background: var(--accent-warn); }
-  .metric-value {
-    font-family: 'DM Mono', monospace;
-    font-size: .95rem;
-    font-weight: 500;
-  }
-  .metric-count {
-    font-family: 'DM Mono', monospace;
-    font-size: .72rem;
-    color: var(--muted);
-    margin-left: .4rem;
-  }
-
 
   .totals-bar {
     background: var(--surface2);
@@ -172,271 +184,365 @@
     padding: 1.25rem 1.5rem;
     display: flex;
     flex-wrap: wrap;
-    gap: 1.5rem;
+    gap: 1.75rem;
     margin-bottom: 2rem;
   }
   .total-item { display: flex; flex-direction: column; gap: .2rem; }
-  .total-item .t-label { font-size: .65rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
-  .total-item .t-val {
-    font-family: 'DM Mono', monospace;
-    font-size: 1.2rem;
-    font-weight: 500;
-  }
+  .total-item .t-label { font-size: .62rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .total-item .t-val { font-family: 'DM Mono', monospace; font-size: 1.2rem; font-weight: 500; }
   .t-val.green { color: var(--accent-select); }
   .t-val.blue  { color: var(--accent-rec); }
+  .t-val.purple{ color: var(--accent-camp); }
   .t-val.warn  { color: var(--accent-warn); }
   .t-val.white { color: var(--text); }
 
-  /* ── Divider ── */
-  .section-title {
-    font-size: .7rem;
-    font-weight: 700;
-    letter-spacing: .12em;
-    text-transform: uppercase;
-    color: var(--muted);
-    margin-bottom: 1rem;
-    padding-left: .25rem;
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px,1fr));
+    gap: 1.25rem;
+    margin-bottom: 2.5rem;
   }
 
-  /* ── Error ── */
-  .error-box {
-    background: rgba(251,146,60,.1);
-    border: 1px solid rgba(251,146,60,.3);
-    color: var(--accent-warn);
-    padding: 1rem 1.25rem;
-    border-radius: 10px;
-    font-size: .9rem;
-    margin: 2rem auto;
-    max-width: 560px;
-    text-align: center;
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1.4rem;
   }
+  .card-label {
+    font-size: .65rem;
+    font-weight: 700;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: .2rem;
+  }
+  .card-title {
+    font-size: .95rem;
+    font-weight: 700;
+    margin-bottom: 1.1rem;
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    flex-wrap: wrap;
+  }
+  .pill {
+    font-size: .6rem;
+    font-weight: 700;
+    padding: .18rem .5rem;
+    border-radius: 99px;
+    letter-spacing: .04em;
+  }
+  .pill-select { background: var(--tag-select); color: var(--accent-select); }
+  .pill-rec    { background: var(--tag-rec);    color: var(--accent-rec); }
+  .pill-camp   { background: var(--tag-camp);   color: var(--accent-camp); }
+  .pill-elite  { background: var(--tag-elite);  color: var(--accent-elite); }
+
+  .metric-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: .55rem 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .metric-row:last-child { border-bottom: none; }
+  .metric-name {
+    font-size: .82rem;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: .45rem;
+  }
+  .dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+  .dot-green  { background: var(--accent-select); }
+  .dot-blue   { background: var(--accent-rec); }
+  .dot-purple { background: var(--accent-camp); }
+  .dot-warn   { background: var(--accent-warn); }
+  .metric-value { font-family: 'DM Mono', monospace; font-size: .9rem; font-weight: 500; }
+  .metric-count { font-family: 'DM Mono', monospace; font-size: .68rem; color: var(--muted); margin-left: .35rem; }
 </style>
 </head>
 <body>
 
 <header>
   <h1>Stinky Winky</h1>
-  <span>Stinky Winky Parser</span>
+  <span>Daily Deposit Analyzer</span>
 </header>
 
-<div id="upload-zone">
-  <input type="file" id="file-input" accept=".csv">
-  <div class="upload-icon">📋</div>
-  <h2>Drop your CSV here</h2>
-  <p>or click to browse &nbsp;·&nbsp; .csv files only</p>
+<div class="inputs-wrap" id="inputs-wrap">
+  <div class="input-block">
+    <h2>GotSport</h2>
+    <p>Paste the payments page text copied from GotSport</p>
+    <textarea id="gs-paste" placeholder="Paste GotSport payment data here…"></textarea>
+  </div>
+  <div class="input-block">
+    <h2>Sports Connect</h2>
+    <p>Upload the CSV export from Sports Connect</p>
+    <div class="drop-zone" id="drop-zone">
+      <input type="file" id="csv-input" accept=".csv">
+      <div class="dz-icon">📋</div>
+      <div class="dz-text">Drop CSV here or click to browse</div>
+      <div class="dz-file" id="fname"></div>
+    </div>
+  </div>
 </div>
 
-<div id="error-area"></div>
+<div class="run-wrap" id="run-wrap">
+  <button class="run-btn" onclick="runAnalysis()">▶ Analyze Deposit</button>
+  <div id="err-area"></div>
+</div>
 
 <div id="results">
-  <div class="deposit-header">
-    <h2 id="deposit-title">Stinky Report</h2>
-    <span class="deposit-badge" id="deposit-id"></span>
-    <span class="deposit-badge" id="row-count"></span>
-    <button class="reset-btn" onclick="resetApp()">↩ Upload new file</button>
+  <div class="results-header">
+    <h2>Deposit Report</h2>
+    <span class="badge" id="badge-date"></span>
+    <span class="badge" id="badge-count"></span>
+    <button class="reset-btn" onclick="resetAll()">↩ New analysis</button>
   </div>
 
-  <!-- Grand totals -->
-  <div class="section-title">Grand Totals</div>
+  <div class="section-title">Grand totals</div>
   <div class="totals-bar" id="totals-bar"></div>
 
-  <div class="section-title">By Program</div>
-  <div class="grid-2">
-    <div class="card" id="card-select"></div>
-    <div class="card" id="card-rec"></div>
+  <div id="gs-section" style="display:none">
+    <div class="section-title">GotSport — Chelsea player registrations</div>
+    <div class="cards-grid" id="gs-player-cards"></div>
+    <div id="gs-camps-section" style="display:none">
+      <div class="section-title">GotSport — camps</div>
+      <div class="cards-grid" id="gs-camp-cards"></div>
+    </div>
+  </div>
+
+  <div id="sc-section" style="display:none">
+    <div class="section-title">Sports Connect — by program</div>
+    <div class="cards-grid" id="sc-cards"></div>
   </div>
 </div>
 
 <script>
+const fmt = n => '$' + Math.abs(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const parseMoney = s => { if(!s) return 0; const n=parseFloat(String(s).replace(/[$,]/g,'')); return isNaN(n)?0:n; };
 
-function parseMoney(str) {
-  if (!str) return 0;
-  const n = parseFloat(str.replace(/[$,]/g, ''));
-  return isNaN(n) ? 0 : n;
+let csvText = null;
+
+const dropZone = document.getElementById('drop-zone');
+const csvInput = document.getElementById('csv-input');
+
+csvInput.addEventListener('change', () => {
+  if(csvInput.files[0]) readCSV(csvInput.files[0]);
+});
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('over'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('over'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault(); dropZone.classList.remove('over');
+  const f = e.dataTransfer.files[0];
+  if(f && f.name.endsWith('.csv')) readCSV(f);
+});
+
+function readCSV(file) {
+  const r = new FileReader();
+  r.onload = e => { csvText = e.target.result; document.getElementById('fname').textContent = file.name; };
+  r.readAsText(file);
 }
-function parseLastName(str){
-  if (!str) return 0;
-  const name = str.replace(/[$,]/g, '')
-  return name;
-}
-function fmt(n) {
-  return '$' + Math.abs(n).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
-}
-function fmtSigned(n) {
-  return (n < 0 ? '-' : '') + fmt(n);
+
+function splitCSVLine(line) {
+  const res=[]; let cur=''; let inQ=false;
+  for(const c of line){ if(c==='"'){inQ=!inQ;}else if(c===','&&!inQ){res.push(cur);cur='';}else{cur+=c;} }
+  res.push(cur); return res;
 }
 
 function parseCSV(text) {
   const lines = text.split(/\r?\n/);
-  const rows = [];
-  let headers = null;
-  for (let line of lines) {
-    if (!line.trim()) continue;
-    const cols = splitCSVLine(line);
-    if (!headers) { headers = cols.map(h => h.trim()); continue; }
-    if (cols.length < 5) continue;
-    const obj = {};
-    headers.forEach((h, i) => obj[h] = (cols[i] || '').trim());
-    if (obj['Order ID'] && obj['Program']) rows.push(obj);
+  let headers=null; const rows=[];
+  for(const line of lines){
+    if(!line.trim()) continue;
+    const cols=splitCSVLine(line);
+    if(!headers){ headers=cols.map(h=>h.trim()); continue; }
+    if(cols.length<5) continue;
+    const obj={};
+    headers.forEach((h,i)=>obj[h]=(cols[i]||'').trim());
+    if(obj['Order ID']&&obj['Program']) rows.push(obj);
   }
   return rows;
 }
 
-function splitCSVLine(line) {
-  const result = []; let cur = ''; let inQ = false;
-  for (let i = 0; i < line.length; i++) {
-    const c = line[i];
-    if (c === '"') { inQ = !inQ; }
-    else if (c === ',' && !inQ) { result.push(cur); cur = ''; }
-    else { cur += c; }
+function analyzeSC(rows) {
+  const buckets = {
+    select:{ label:'Select', pill:'pill-select', dot:'dot-green', visaMC:0, ccFee:0, volunteerBuyout:0, earlyBird:0, count:0, refunds:[] },
+    rec:   { label:'Recreational', pill:'pill-rec', dot:'dot-blue', visaMC:0, ccFee:0, volunteerBuyout:0, earlyBird:0, count:0, refunds:[] }
+  };
+  for(const r of rows){
+    const prog=(r['Program']||'').toLowerCase();
+    const key = prog.includes('select')?'select': (prog.includes('rec')?'rec':null);
+    if(!key) continue;
+    const b=buckets[key];
+    b.count++;
+    b.visaMC+=parseMoney(r['Visa/MC Payments']);
+    b.ccFee+=parseMoney(r['CC Fee']);
+    b.volunteerBuyout+=parseMoney(r['Non-Volunteer Fee']);
+    b.earlyBird+=Math.abs(parseMoney(r['Early Bird Discount']));
+    const ref=Math.abs(parseMoney(r['Visa/MC Refunds']));
+    if(ref>0) b.refunds.push({name:r['Player Last Name']||'Unknown', amount:ref});
   }
-  result.push(cur);
-  return result;
+  return buckets;
 }
 
-function analyze(rows) {
-  const out = {
-    select: { visaMC: 0, ccFee: 0, volunteerBuyout: 0, earlyBird: 0, count: 0,reg: 0,refunds: [{
-      name:"",
-      price: 0
-    }] },
-    rec:    { visaMC: 0, ccFee: 0, volunteerBuyout: 0, earlyBird: 0, count: 0,reg:0,refunds:[{
-      name:"",
-      price: 0
-    }] },
-  };
+function parseGotSport(text) {
+  const lines = text.split(/\r?\n/);
+  const players = { total:0, count:0 };
+  const camps = {};
 
-  for (const r of rows) {
-    const prog = r['Program'] || '';
-    const isSelect = prog.toLowerCase().includes('select');
-    const isRec    = prog.toLowerCase().includes('recreational') || prog.toLowerCase().includes('recreation');
-    if (!isSelect && !isRec) continue;
+  for(let i=0; i<lines.length; i++){
+    const parts = lines[i].split('\t');
+    if(!/^\d{7,}$/.test(parts[0].trim())) continue;
+    if(!parts[1] || (!parts[1].includes('Chelsea') && !parts[1].includes('JUSA'))) continue;
 
-    const bucket = isSelect ? out.select : out.rec;
-    bucket.count++;
-    bucket.visaMC       += parseMoney(r['Visa/MC Payments']);
-    bucket.ccFee        += parseMoney(r['CC Fee']);
-    bucket.volunteerBuyout += parseMoney(r['Non-Volunteer Fee']);
-    bucket.earlyBird    += Math.abs(parseMoney(r['Early Bird Discount']));
-    bucket.reg = (bucket.visaMC - bucket.volunteerBuyout) + bucket.earlyBird
-    const refund = Math.abs(parseMoney(r['Visa/MC Refunds'])); 
-    if(refund != 0){
-      bucket.refunds.push({
-        name: parseLastName(r["Player Last Name"]),
-        price: refund});
+    const programName = parts[1].trim();
+
+    const amtLineParts = (lines[i+2] || '').split('\t');
+    const amt = parseMoney(amtLineParts[1] || '0');
+    const acctLineParts = (lines[i+9] || '').split('\t');
+    const acctCode = (acctLineParts[2] || acctLineParts[1] || '').trim();
+
+    const is1200 = acctCode.includes('1200');
+    const is1202 = acctCode.includes('1202');
+
+    if(is1200){ players.total += amt; players.count++; }
+    else if(is1202){
+      const isElite = /elite/i.test(programName);
+      const dateMatch = programName.match(/(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+[\d]+[-–][\d]+/i);
+      const dateStr = dateMatch ? dateMatch[0] : '';
+      const key = (isElite ? 'ELITE · ' : '') + (dateStr || programName.replace(/Chelsea OC|JUSA\/Chelsea|Chelsea|Soccer Camp|2026|ELITE/gi,'').replace(/\s+/g,' ').trim());
+      if(!camps[key]) camps[key]={ label:key, isElite, total:0, count:0 };
+      camps[key].total += amt;
+      camps[key].count++;
     }
   }
-  return out;
+  return { players, camps };
 }
 
-function metricRow(label, value, dotClass, count) {
-  const countStr = count !== undefined ? `<span class="metric-count">(${count} registrations)</span>` : '';
-  return `
-    <div class="metric-row">
-      <span class="metric-name"><span class="dot ${dotClass}"></span>${label}${countStr}</span>
-      <span class="metric-value">${value}</span>
+function metricRow(label, val, dotClass, count) {
+  const countStr = count!==undefined ? `<span class="metric-count">(${count} registrations)</span>` : '';
+  return `<div class="metric-row">
+    <span class="metric-name"><span class="dot ${dotClass}"></span>${label}${countStr}</span>
+    <span class="metric-value">${val}</span>
+  </div>`;
+}
+
+function renderCard(container, cardLabel, title, pillClass, pillLabel, rows) {
+  const html = `
+    <div class="card">
+      <div class="card-label">${cardLabel}</div>
+      <div class="card-title">${title} <span class="pill ${pillClass}">${pillLabel}</span></div>
+      ${rows}
     </div>`;
+  container.insertAdjacentHTML('beforeend', html);
 }
 
-function renderCard(el, data, type) {
-  const isSelect = type === 'select';
-  const pillClass = isSelect ? 'pill-select' : 'pill-rec';
-  const pillLabel = isSelect ? 'SELECT' : 'RECREATIONAL';
-  const dotClass  = isSelect ? 'dot-green' : 'dot-blue';
+function runAnalysis() {
+  const pasteText = document.getElementById('gs-paste').value.trim();
+  const errArea = document.getElementById('err-area');
+  errArea.innerHTML = '';
 
-  el.innerHTML = `
-    <div class="card-label">${isSelect ? 'JUSA SELECT' : 'FALL RECREATIONAL'}</div>
-    <div class="card-title">
-      Program Summary
-      <span class="pill ${pillClass}">${pillLabel}</span>
-    </div>
-    ${metricRow('Total Player Registration', fmt(data.reg), dotClass)}
-    ${metricRow('Visa/MC Payments', fmt(data.visaMC), dotClass, data.count)}
-    ${metricRow('CC Fee', fmt(data.ccFee), dotClass)}
-    ${metricRow('Volunteer Buyout', fmt(data.volunteerBuyout), 'dot-warn')}
-    ${metricRow('Early Bird Discount', fmt(data.earlyBird), 'dot-warn')}
-  `;
-  data.refunds.forEach(refund => {
-    if(refund.name != "" && refund.price != 0)
-    el.innerHTML = el.innerHTML + `
-      ${metricRow(`refund for ${refund.name}`,fmt(refund.price), dotClass)}
-    `
-  });
-}
+  if(!pasteText && !csvText){ errArea.innerHTML='<div class="error-box">⚠ Please paste GotSport data or upload a CSV (or both).</div>'; return; }
 
-function renderTotals(data) {
-  const s = data.select, r = data.rec;
-  const totalVisaMC = s.visaMC + r.visaMC;
-  const totalCC     = s.ccFee + r.ccFee;
-  const totalVol    = s.volunteerBuyout + r.volunteerBuyout;
-  const totalEB     = s.earlyBird + r.earlyBird;
-  const totalCount  = s.count + r.count;
-  return `
-    <div class="total-item"><span class="t-label">Total Visa/MC</span><span class="t-val white">${fmt(totalVisaMC)}</span></div>
-    <div class="total-item"><span class="t-label">Select Visa/MC</span><span class="t-val green">${fmt(s.visaMC)}</span></div>
-    <div class="total-item"><span class="t-label">Rec Visa/MC</span><span class="t-val blue">${fmt(r.visaMC)}</span></div>
-    <div class="total-item"><span class="t-label">Total CC Fee</span><span class="t-val warn">${fmt(totalCC)}</span></div>
-    <div class="total-item"><span class="t-label">Volunteer Buyout</span><span class="t-val warn">${fmt(totalVol)}</span></div>
-    <div class="total-item"><span class="t-label">Early Bird</span><span class="t-val warn">${fmt(totalEB)}</span></div>
-    <div class="total-item"><span class="t-label">Registrations</span><span class="t-val white">${totalCount}</span></div>
-  `;
-}
+  let grandTotal=0, grandCount=0;
+  let gsPlayerTotal=0, gsCampTotal=0, scSelectTotal=0, scRecTotal=0;
 
+  document.getElementById('gs-player-cards').innerHTML='';
+  document.getElementById('gs-camp-cards').innerHTML='';
+  document.getElementById('sc-cards').innerHTML='';
 
-function processFile(file) {
-  if (!file || !file.name.endsWith('.csv')) {
-    showError('Please upload a valid .csv file.');
-    return;
-  }
-  const reader = new FileReader();
-  reader.onload = e => {
-    try {
-      const text = e.target.result;
-      const rows = parseCSV(text);
-      if (!rows.length) { showError('No valid rows found. Is this the right CSV format?'); return; }
+  if(pasteText){
+    const gs = parseGotSport(pasteText);
+    gsPlayerTotal = gs.players.total;
+    grandTotal += gs.players.total;
+    grandCount += gs.players.count;
 
-      const data = analyze(rows);
-      const depositId = rows[0]?.['Deposit ID'] || 'Unknown';
-      const fileName = file.name.replace('.csv','');
+    const playerCards = document.getElementById('gs-player-cards');
+    renderCard(playerCards, 'JUSA / Chelsea', 'Player registrations', 'pill-select', 'REGISTRATIONS',
+      metricRow('Total collected', fmt(gs.players.total), 'dot-green') +
+      metricRow('Registrations', gs.players.count, 'dot-green')
+    );
 
-      document.getElementById('deposit-title').textContent = fileName;
-      document.getElementById('deposit-id').textContent = 'Deposit #' + depositId;
-      document.getElementById('row-count').textContent = rows.length + ' rows';
-      document.getElementById('totals-bar').innerHTML = renderTotals(data);
-      renderCard(document.getElementById('card-select'), data.select, 'select');
-      renderCard(document.getElementById('card-rec'), data.rec, 'rec');
-      document.getElementById('upload-zone').style.display = 'none';
-      document.getElementById('error-area').innerHTML = '';
-      document.getElementById('results').style.display = 'block';
-    } catch(err) {
-      showError('Error parsing file: ' + err.message);
+    const campList = Object.values(gs.camps).sort((a,b)=>a.label.localeCompare(b.label));
+    if(campList.length){
+      const campCards = document.getElementById('gs-camp-cards');
+      campList.forEach(c => {
+        gsCampTotal += c.total;
+        grandTotal += c.total;
+        grandCount += c.count;
+        const pillClass = c.isElite ? 'pill-elite' : 'pill-camp';
+        const pillLabel = c.isElite ? 'ELITE' : 'CAMP';
+        renderCard(campCards, 'Camp fees · 1202', c.label, pillClass, pillLabel,
+          metricRow('Total collected', fmt(c.total), c.isElite?'dot-warn':'dot-purple') +
+          metricRow('Registrations', c.count, c.isElite?'dot-warn':'dot-purple')
+        );
+      });
+      document.getElementById('gs-camps-section').style.display='block';
+    } else {
+      document.getElementById('gs-camps-section').style.display='none';
     }
-  };
-  reader.readAsText(file);
+    document.getElementById('gs-section').style.display='block';
+  } else {
+    document.getElementById('gs-section').style.display='none';
+  }
+
+  if(csvText){
+    try {
+      const rows = parseCSV(csvText);
+      if(!rows.length){ errArea.innerHTML='<div class="error-box">⚠ No valid rows found in CSV. Is this the right format?</div>'; }
+      else {
+        const sc = analyzeSC(rows);
+        const scCards = document.getElementById('sc-cards');
+        ['select','rec'].forEach(key => {
+          const b = sc[key];
+          scSelectTotal += key==='select' ? b.visaMC : 0;
+          scRecTotal    += key==='rec'    ? b.visaMC : 0;
+          grandTotal += b.visaMC;
+          grandCount += b.count;
+          const reg = (b.visaMC - b.volunteerBuyout) + b.earlyBird;
+          let rows = metricRow('Player reg net', fmt(reg), b.dot, b.count) +
+            metricRow('Visa/MC payments', fmt(b.visaMC), b.dot) +
+            metricRow('CC fee', fmt(b.ccFee), 'dot-warn') +
+            metricRow('Volunteer buyout', fmt(b.volunteerBuyout), 'dot-warn') +
+            metricRow('Early bird discount', fmt(b.earlyBird), 'dot-warn');
+          b.refunds.forEach(rf => { rows += metricRow(`Refund — ${rf.name}`, fmt(rf.amount), 'dot-warn'); });
+          renderCard(scCards, key==='select'?'JUSA SELECT':'FALL RECREATIONAL', 'Program summary', b.pill, b.label.toUpperCase(), rows);
+        });
+        document.getElementById('sc-section').style.display='block';
+      }
+    } catch(e){ errArea.innerHTML=`<div class="error-box">⚠ CSV error: ${e.message}</div>`; }
+  } else {
+    document.getElementById('sc-section').style.display='none';
+  }
+
+  const totalsBar = document.getElementById('totals-bar');
+  let totalsHTML = `<div class="total-item"><span class="t-label">Grand total</span><span class="t-val white">${fmt(grandTotal)}</span></div>`;
+  totalsHTML    += `<div class="total-item"><span class="t-label">Total registrations</span><span class="t-val white">${grandCount}</span></div>`;
+  if(gsPlayerTotal) totalsHTML += `<div class="total-item"><span class="t-label">Player reg (GotSport)</span><span class="t-val green">${fmt(gsPlayerTotal)}</span></div>`;
+  if(gsCampTotal)   totalsHTML += `<div class="total-item"><span class="t-label">Camps (GotSport)</span><span class="t-val purple">${fmt(gsCampTotal)}</span></div>`;
+  if(scSelectTotal) totalsHTML += `<div class="total-item"><span class="t-label">Select (Sports Connect)</span><span class="t-val green">${fmt(scSelectTotal)}</span></div>`;
+  if(scRecTotal)    totalsHTML += `<div class="total-item"><span class="t-label">Rec (Sports Connect)</span><span class="t-val blue">${fmt(scRecTotal)}</span></div>`;
+  totalsBar.innerHTML = totalsHTML;
+
+  document.getElementById('badge-date').textContent = new Date().toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+  document.getElementById('badge-count').textContent = grandCount + ' total registrations';
+
+  document.getElementById('inputs-wrap').style.display='none';
+  document.getElementById('run-wrap').style.display='none';
+  document.getElementById('results').style.display='block';
 }
 
-function showError(msg) {
-  document.getElementById('error-area').innerHTML = `<div class="error-box">⚠ ${msg}</div>`;
+function resetAll() {
+  document.getElementById('gs-paste').value='';
+  document.getElementById('fname').textContent='';
+  csvText=null;
+  csvInput.value='';
+  document.getElementById('results').style.display='none';
+  document.getElementById('inputs-wrap').style.display='grid';
+  document.getElementById('run-wrap').style.display='block';
+  document.getElementById('err-area').innerHTML='';
 }
-
-function resetApp() {
-  document.getElementById('results').style.display = 'none';
-  document.getElementById('upload-zone').style.display = 'block';
-  document.getElementById('file-input').value = '';
-}
-
-const zone = document.getElementById('upload-zone');
-const input = document.getElementById('file-input');
-
-input.addEventListener('change', () => { if (input.files[0]) processFile(input.files[0]); });
-
-zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag-over'); });
-zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
-zone.addEventListener('drop', e => {
-  e.preventDefault();
-  zone.classList.remove('drag-over');
-  if (e.dataTransfer.files[0]) processFile(e.dataTransfer.files[0]);
-});
 </script>
 </body>
 </html>
