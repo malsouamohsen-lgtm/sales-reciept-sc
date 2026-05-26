@@ -390,29 +390,37 @@ function parseGotSport(text) {
   const lines = text.split(/\r?\n/);
   const players = { total:0, count:0 };
   const camps = {};
-
+  
+  
   for(let i=0; i<lines.length; i++){
     const parts = lines[i].split('\t');
+
     if(!/^\d{7,}$/.test(parts[0].trim())) continue;
     if(!parts[1] || (!parts[1].includes('Chelsea') && !parts[1].includes('JUSA'))) continue;
-
     const programName = parts[1].trim();
-
     const amtLineParts = (lines[i+2] || '').split('\t');
-    const amt = parseMoney(amtLineParts[1] || '0');
-    const acctLineParts = (lines[i+9] || '').split('\t');
+    let amt = parseMoney(amtLineParts[1] || '0');
+    let acctLineParts = (lines[i+9] || '').split('\t');
+    if(amt == 0){
+      const amtLineParts = (lines[i+1] || '').split('\t');
+      amt = parseMoney(amtLineParts[1] || '0');
+      if(amt == 0){
+        continue
+      }
+      acctLineParts = (lines[i+8] || '').split('\t');
+    }
     const acctCode = (acctLineParts[2] || acctLineParts[1] || '').trim();
-
     const is1200 = acctCode.includes('1200');
     const is1202 = acctCode.includes('1202');
-
+    
     if(is1200){ players.total += amt; players.count++; }
     else if(is1202){
       const isElite = /elite/i.test(programName);
       const dateMatch = programName.match(/(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+[\d]+[-–][\d]+/i);
       const dateStr = dateMatch ? dateMatch[0] : '';
-      const key = (isElite ? 'ELITE · ' : '') + (dateStr || programName.replace(/Chelsea OC|JUSA\/Chelsea|Chelsea|Soccer Camp|2026|ELITE/gi,'').replace(/\s+/g,' ').trim());
+      const key = (isElite ? 'ELITE  ' : '') + (dateStr || programName.replace(/Chelsea OC|JUSA\/Chelsea|Chelsea|Soccer Camp|2026|ELITE/gi,'').replace(/\s+/g,' ').trim());
       if(!camps[key]) camps[key]={ label:key, isElite, total:0, count:0 };
+
       camps[key].total += amt;
       camps[key].count++;
     }
