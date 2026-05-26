@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Daily Deposit Analyzer</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&display=swap');
+
+  :root {
+    --bg: #0d0f14;
+    --surface: #161920;
+    --surface2: #1e2230;
+    --border: #2a2f3d;
+    --accent-select: #4ade80;
+    --accent-rec: #60a5fa;
+    --accent-warn: #fb923c;
+    --text: #e8ecf4;
+    --muted: #6b7494;
+    --tag-select: rgba(74, 222, 128, 0.12);
+    --tag-rec: rgba(96, 165, 250, 0.12);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Syne', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  header {
+    padding: 2rem 2.5rem 1.5rem;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: baseline;
+    gap: 1rem;
+  }
+  header h1 { font-size: 1.6rem; font-weight: 800; letter-spacing: -0.03em; }
+  header span { font-family: 'DM Mono', monospace; font-size: 0.75rem; color: var(--muted); }
+
+  #upload-zone {
+    margin: 3rem auto;
+    max-width: 560px;
+    border: 2px dashed var(--border);
+    border-radius: 16px;
+    padding: 3.5rem 2rem;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color .2s, background .2s;
+    position: relative;
+  }
+  #upload-zone:hover, #upload-zone.drag-over {
+    border-color: var(--accent-select);
+    background: rgba(74,222,128,.04);
+  }
+  #upload-zone input[type=file] {
+    position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
+  }
+  .upload-icon { font-size: 2.5rem; margin-bottom: .75rem; }
+  #upload-zone h2 { font-size: 1.1rem; font-weight: 700; margin-bottom: .35rem; }
+  #upload-zone p { font-size: .85rem; color: var(--muted); }
+
+
+  #results { display: none; padding: 0 2rem 3rem; max-width: 1200px; margin: 0 auto; }
+
+  .deposit-header {
+    display: flex; align-items: center; gap: 1rem;
+    padding: 1.25rem 0 1.5rem;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 2rem;
+  }
+  .deposit-header h2 { font-size: 1.25rem; font-weight: 800; }
+  .deposit-badge {
+    font-family: 'DM Mono', monospace;
+    font-size: .7rem;
+    background: var(--surface2);
+    padding: .25rem .6rem;
+    border-radius: 6px;
+    color: var(--muted);
+  }
+  .reset-btn {
+    margin-left: auto;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-family: 'Syne', sans-serif;
+    font-size: .8rem;
+    padding: .45rem 1rem;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: color .2s, border-color .2s;
+  }
+  .reset-btn:hover { color: var(--text); border-color: var(--accent-warn); }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem; }
+  @media (max-width: 720px) { .grid-2 { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1.5rem;
+  }
+  .card-label {
+    font-size: .7rem;
+    font-weight: 700;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: .25rem;
+  }
+  .card-title {
+    font-size: 1rem;
+    font-weight: 700;
+    margin-bottom: 1.25rem;
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+  }
+  .pill {
+    font-size: .65rem;
+    font-weight: 700;
+    padding: .2rem .55rem;
+    border-radius: 99px;
+    letter-spacing: .04em;
+  }
+  .pill-select { background: var(--tag-select); color: var(--accent-select); }
+  .pill-rec    { background: var(--tag-rec);    color: var(--accent-rec); }
+
+  .metric-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: .6rem 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .metric-row:last-child { border-bottom: none; }
+  .metric-name {
+    font-size: .85rem;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+  }
+  .metric-name .dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .dot-green { background: var(--accent-select); }
+  .dot-blue  { background: var(--accent-rec); }
+  .dot-warn  { background: var(--accent-warn); }
+  .metric-value {
+    font-family: 'DM Mono', monospace;
+    font-size: .95rem;
+    font-weight: 500;
+  }
+  .metric-count {
+    font-family: 'DM Mono', monospace;
+    font-size: .72rem;
+    color: var(--muted);
+    margin-left: .4rem;
+  }
+
+
+  .totals-bar {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1.25rem 1.5rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+  }
+  .total-item { display: flex; flex-direction: column; gap: .2rem; }
+  .total-item .t-label { font-size: .65rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .total-item .t-val {
+    font-family: 'DM Mono', monospace;
+    font-size: 1.2rem;
+    font-weight: 500;
+  }
+  .t-val.green { color: var(--accent-select); }
+  .t-val.blue  { color: var(--accent-rec); }
+  .t-val.warn  { color: var(--accent-warn); }
+  .t-val.white { color: var(--text); }
+
+  /* ── Divider ── */
+  .section-title {
+    font-size: .7rem;
+    font-weight: 700;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 1rem;
+    padding-left: .25rem;
+  }
+
+  /* ── Error ── */
+  .error-box {
+    background: rgba(251,146,60,.1);
+    border: 1px solid rgba(251,146,60,.3);
+    color: var(--accent-warn);
+    padding: 1rem 1.25rem;
+    border-radius: 10px;
+    font-size: .9rem;
+    margin: 2rem auto;
+    max-width: 560px;
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Stinky Winky</h1>
+  <span>Stinky Winky Parser</span>
+</header>
+
+<div id="upload-zone">
+  <input type="file" id="file-input" accept=".csv">
+  <div class="upload-icon">📋</div>
+  <h2>Drop your CSV here</h2>
+  <p>or click to browse &nbsp;·&nbsp; .csv files only</p>
+</div>
+
+<div id="error-area"></div>
+
+<div id="results">
+  <div class="deposit-header">
+    <h2 id="deposit-title">Stinky Report</h2>
+    <span class="deposit-badge" id="deposit-id"></span>
+    <span class="deposit-badge" id="row-count"></span>
+    <button class="reset-btn" onclick="resetApp()">↩ Upload new file</button>
+  </div>
+
+  <!-- Grand totals -->
+  <div class="section-title">Grand Totals</div>
+  <div class="totals-bar" id="totals-bar"></div>
+
+  <div class="section-title">By Program</div>
+  <div class="grid-2">
+    <div class="card" id="card-select"></div>
+    <div class="card" id="card-rec"></div>
+  </div>
+</div>
+
+<script>
+
+function parseMoney(str) {
+  if (!str) return 0;
+  const n = parseFloat(str.replace(/[$,]/g, ''));
+  return isNaN(n) ? 0 : n;
+}
+function parseLastName(str){
+  if (!str) return 0;
+  const name = str.replace(/[$,]/g, '')
+  return name;
+}
+function fmt(n) {
+  return '$' + Math.abs(n).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
+}
+function fmtSigned(n) {
+  return (n < 0 ? '-' : '') + fmt(n);
+}
+
+function parseCSV(text) {
+  const lines = text.split(/\r?\n/);
+  const rows = [];
+  let headers = null;
+  for (let line of lines) {
+    if (!line.trim()) continue;
+    const cols = splitCSVLine(line);
+    if (!headers) { headers = cols.map(h => h.trim()); continue; }
+    if (cols.length < 5) continue;
+    const obj = {};
+    headers.forEach((h, i) => obj[h] = (cols[i] || '').trim());
+    if (obj['Order ID'] && obj['Program']) rows.push(obj);
+  }
+  return rows;
+}
+
+function splitCSVLine(line) {
+  const result = []; let cur = ''; let inQ = false;
+  for (let i = 0; i < line.length; i++) {
+    const c = line[i];
+    if (c === '"') { inQ = !inQ; }
+    else if (c === ',' && !inQ) { result.push(cur); cur = ''; }
+    else { cur += c; }
+  }
+  result.push(cur);
+  return result;
+}
+
+function analyze(rows) {
+  const out = {
+    select: { visaMC: 0, ccFee: 0, volunteerBuyout: 0, earlyBird: 0, count: 0,reg: 0,refunds: [{
+      name:"",
+      price: 0
+    }] },
+    rec:    { visaMC: 0, ccFee: 0, volunteerBuyout: 0, earlyBird: 0, count: 0,reg:0,refunds:[{
+      name:"",
+      price: 0
+    }] },
+  };
+
+  for (const r of rows) {
+    const prog = r['Program'] || '';
+    const isSelect = prog.toLowerCase().includes('select');
+    const isRec    = prog.toLowerCase().includes('recreational') || prog.toLowerCase().includes('recreation');
+    if (!isSelect && !isRec) continue;
+
+    const bucket = isSelect ? out.select : out.rec;
+    bucket.count++;
+    bucket.visaMC       += parseMoney(r['Visa/MC Payments']);
+    bucket.ccFee        += parseMoney(r['CC Fee']);
+    bucket.volunteerBuyout += parseMoney(r['Non-Volunteer Fee']);
+    bucket.earlyBird    += Math.abs(parseMoney(r['Early Bird Discount']));
+    bucket.reg = (bucket.visaMC - bucket.volunteerBuyout) + bucket.earlyBird
+    const refund = Math.abs(parseMoney(r['Visa/MC Refunds'])); 
+    if(refund != 0){
+      bucket.refunds.push({
+        name: parseLastName(r["Player Last Name"]),
+        price: refund});
+    }
+  }
+  return out;
+}
+
+function metricRow(label, value, dotClass, count) {
+  const countStr = count !== undefined ? `<span class="metric-count">(${count} registrations)</span>` : '';
+  return `
+    <div class="metric-row">
+      <span class="metric-name"><span class="dot ${dotClass}"></span>${label}${countStr}</span>
+      <span class="metric-value">${value}</span>
+    </div>`;
+}
+
+function renderCard(el, data, type) {
+  const isSelect = type === 'select';
+  const pillClass = isSelect ? 'pill-select' : 'pill-rec';
+  const pillLabel = isSelect ? 'SELECT' : 'RECREATIONAL';
+  const dotClass  = isSelect ? 'dot-green' : 'dot-blue';
+
+  el.innerHTML = `
+    <div class="card-label">${isSelect ? 'JUSA SELECT' : 'FALL RECREATIONAL'}</div>
+    <div class="card-title">
+      Program Summary
+      <span class="pill ${pillClass}">${pillLabel}</span>
+    </div>
+    ${metricRow('Total Player Registration', fmt(data.reg), dotClass)}
+    ${metricRow('Visa/MC Payments', fmt(data.visaMC), dotClass, data.count)}
+    ${metricRow('CC Fee', fmt(data.ccFee), dotClass)}
+    ${metricRow('Volunteer Buyout', fmt(data.volunteerBuyout), 'dot-warn')}
+    ${metricRow('Early Bird Discount', fmt(data.earlyBird), 'dot-warn')}
+  `;
+  data.refunds.forEach(refund => {
+    if(refund.name != "" && refund.price != 0)
+    el.innerHTML = el.innerHTML + `
+      ${metricRow(`refund for ${refund.name}`,fmt(refund.price), dotClass)}
+    `
+  });
+}
+
+function renderTotals(data) {
+  const s = data.select, r = data.rec;
+  const totalVisaMC = s.visaMC + r.visaMC;
+  const totalCC     = s.ccFee + r.ccFee;
+  const totalVol    = s.volunteerBuyout + r.volunteerBuyout;
+  const totalEB     = s.earlyBird + r.earlyBird;
+  const totalCount  = s.count + r.count;
+  return `
+    <div class="total-item"><span class="t-label">Total Visa/MC</span><span class="t-val white">${fmt(totalVisaMC)}</span></div>
+    <div class="total-item"><span class="t-label">Select Visa/MC</span><span class="t-val green">${fmt(s.visaMC)}</span></div>
+    <div class="total-item"><span class="t-label">Rec Visa/MC</span><span class="t-val blue">${fmt(r.visaMC)}</span></div>
+    <div class="total-item"><span class="t-label">Total CC Fee</span><span class="t-val warn">${fmt(totalCC)}</span></div>
+    <div class="total-item"><span class="t-label">Volunteer Buyout</span><span class="t-val warn">${fmt(totalVol)}</span></div>
+    <div class="total-item"><span class="t-label">Early Bird</span><span class="t-val warn">${fmt(totalEB)}</span></div>
+    <div class="total-item"><span class="t-label">Registrations</span><span class="t-val white">${totalCount}</span></div>
+  `;
+}
+
+
+function processFile(file) {
+  if (!file || !file.name.endsWith('.csv')) {
+    showError('Please upload a valid .csv file.');
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const text = e.target.result;
+      const rows = parseCSV(text);
+      if (!rows.length) { showError('No valid rows found. Is this the right CSV format?'); return; }
+
+      const data = analyze(rows);
+      const depositId = rows[0]?.['Deposit ID'] || 'Unknown';
+      const fileName = file.name.replace('.csv','');
+
+      document.getElementById('deposit-title').textContent = fileName;
+      document.getElementById('deposit-id').textContent = 'Deposit #' + depositId;
+      document.getElementById('row-count').textContent = rows.length + ' rows';
+      document.getElementById('totals-bar').innerHTML = renderTotals(data);
+      renderCard(document.getElementById('card-select'), data.select, 'select');
+      renderCard(document.getElementById('card-rec'), data.rec, 'rec');
+      document.getElementById('upload-zone').style.display = 'none';
+      document.getElementById('error-area').innerHTML = '';
+      document.getElementById('results').style.display = 'block';
+    } catch(err) {
+      showError('Error parsing file: ' + err.message);
+    }
+  };
+  reader.readAsText(file);
+}
+
+function showError(msg) {
+  document.getElementById('error-area').innerHTML = `<div class="error-box">⚠ ${msg}</div>`;
+}
+
+function resetApp() {
+  document.getElementById('results').style.display = 'none';
+  document.getElementById('upload-zone').style.display = 'block';
+  document.getElementById('file-input').value = '';
+}
+
+const zone = document.getElementById('upload-zone');
+const input = document.getElementById('file-input');
+
+input.addEventListener('change', () => { if (input.files[0]) processFile(input.files[0]); });
+
+zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag-over'); });
+zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+zone.addEventListener('drop', e => {
+  e.preventDefault();
+  zone.classList.remove('drag-over');
+  if (e.dataTransfer.files[0]) processFile(e.dataTransfer.files[0]);
+});
+</script>
+</body>
+</html>
